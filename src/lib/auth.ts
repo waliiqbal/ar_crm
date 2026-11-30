@@ -47,9 +47,14 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        const username = credentials?.username?.trim().toLowerCase();
-        const password = credentials?.password ?? "";
-        if (!username || !password) return null;
+        // Forgive stray spaces and quote marks copied along with the login.
+        const username = credentials?.username?.trim().replace(/^[`'"]+|[`'"]+$/g, "").trim().toLowerCase();
+        const password = (credentials?.password ?? "").trim();
+        const fail = (reason: string) => {
+          if (process.env.NODE_ENV !== "production") console.warn(`[login] "${username}" failed: ${reason}`);
+          return null;
+        };
+        if (!username || !password) return fail("empty email or password");
 
         await connectDB();
         let user = await User.findOne({ email: username }).select("+passwordHash");
@@ -60,8 +65,9 @@ export const authOptions: NextAuthOptions = {
             .lean();
           if (student) user = await User.findOne({ studentId: student._id }).select("+passwordHash");
         }
-        if (!user || !user.active) return null;
-        if (!(await bcrypt.compare(password, user.passwordHash))) return null;
+        if (!user) return fail("no user with this email or roll number");
+        if (!user.active) return fail("account is switched off");
+        if (!(await bcrypt.compare(password, user.passwordHash))) return fail("wrong password");
 
         const roles = user.roles as Role[];
         const role = ROLE_PRIORITY.find((r) => roles.includes(r)) ?? roles[0];
