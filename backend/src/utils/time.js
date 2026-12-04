@@ -28,3 +28,16 @@ export function dayRange(ymd, tz = env.timezone) {
   const end = new Date(start.getTime() + 24 * 3600 * 1000);
   return { start, end };
 }
+
+/** Today's local date as YYYY-MM-DD. */
+export const todayLocal = (tz = env.timezone) => new Date().toLocaleDateString('en-CA', { timeZone: tz });
+
+/** Current local month as YYYY-MM. */
+export const thisMonthLocal = (tz = env.timezone) => todayLocal(tz).slice(0, 7);
+
+/** Adds n months to YYYY-MM. */
+export function addMonths(ym, n) {
+  const [y, m] = ym.split('-').map(Number);
+  const t = y * 12 + (m - 1) + n;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+}

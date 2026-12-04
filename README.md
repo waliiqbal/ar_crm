@@ -13,8 +13,8 @@ ar_crm/
 
 | Phase | What | Status |
 |---|---|---|
-| 1. Foundation | Login, roles, users (password by email), change / forgot password with email OTP, settings, campuses, courses with campus batches, attendance machines (card scans into the CRM), activity log | **This branch** |
-| 2. Leads + Admission + Students | Leads and follow-ups, admission form (photo and documents on Cloudinary), roll no. (also the machine ID), student portal login | Next |
+| 1. Foundation | Login, roles, users (password by email), change / forgot password with email OTP, settings, campuses, courses with campus batches, attendance machines (card scans into the CRM), activity log | Done |
+| 2. Leads + Admission + Students | Leads and follow-ups, admission form (photo and documents on Cloudinary), roll no. (also the machine ID), student portal login | **This branch** |
 | 3. Fees | Admission fee voucher, monthly vouchers, Mark Paid (cash / bank), PAID stamp, student "My fees" | |
 | 4. Attendance + Salary | Student and staff attendance from the machine, progress reports, hourly salary, salary slips | |
 | 5. EOD + Dashboards + Live | EOD reports and reviews, dashboards, income and expense sheets, deploy | |
@@ -100,6 +100,36 @@ Times from the machine are campus local time (Asia/Karachi).
 
 **Activity log**: who added or changed users, rules, courses and machines, and machine file uploads.
 
+## What Phase 2 adds
+
+**Leads** (Admin adds and edits; Regional Manager and Super Admin view)
+- Add a lead: name, phone, source, status, next call date, note. Today's date is saved with it.
+- List with filters: campus (Super Admin), month, date, status (or "Pending"), source, name / phone, and "Calls due today". Cards: leads, pending, admitted, lost.
+- Lead page: edit, follow-ups (what happened, new status, next call), full history newest first. Status changes are logged on their own.
+- Leads and the admission form are separate.
+
+**Admission form** (Admin for their campus; Super Admin for any campus), in the same order as the paper form:
+1. Personal details: name, father's name, date of birth, gender, CNIC / B-Form, nationality, passport.
+2. Contact: phone, **email (portal login)**, city, address.
+3. Parent / guardian and emergency contact.
+4. Education: Matric and Inter.
+5. Courses and batch (only batches starting this month or later), discount %, and a live fee summary.
+6. Photo and documents (Cloudinary).
+
+On saving:
+- **Roll no.** per campus and year: `FSD-26-001`, `FSD-26-002`, ….
+- **Attendance machine ID** = the roll no. as a number: `2026001`. Scans that came in before the student was added are linked.
+- **Portal login**: a random password is emailed. The student must change it at first login.
+- **Vouchers** (made in Phase 3): with courses, 2 vouchers (admission fee + first month); without a course, 1 voucher (admission fee).
+- **Discount**: up to the Settings limit is applied at once. More is saved as a request; Super Admin approves or rejects it.
+- Two courses whose class times overlap in the same months cannot be taken together.
+
+**Fee rules** (`backend/src/services/fees.js`): each course is charged only for its own months; its registration fee is added to its first month; the discount applies to course fees only; the admission fee is separate.
+
+**Students**: list with filters (campus, name / roll no. / phone, course, admission month, status, discount waiting approval). Student page: courses, monthly fee plan, personal and guardian details, education, photo and documents, add a course later, edit details (name, father's name, CNIC and date of birth: Super Admin only), email a new portal password. Status stays **Admission pending** until the admission fee is paid (Phase 3).
+
+**Student portal**: the student logs in and sees their own profile, courses and fee plan.
+
 ## API overview (Phase 1)
 
 | Method | Path | Who |
@@ -121,3 +151,21 @@ Times from the machine are campus local time (Asia/Karachi).
 | POST | /api/machine/scans | campus computer, with device token |
 | GET / POST | /iclock/cdata, /iclock/getrequest | ZKTeco machine (by serial number) |
 | GET | /api/audit | SA, RM |
+
+## API overview (Phase 2)
+
+| Method | Path | Who |
+|---|---|---|
+| GET | /api/leads | SA, RM, Admin |
+| POST | /api/leads | Admin, SA |
+| GET / PUT | /api/leads/:id | SA, RM, Admin (read) · Admin, SA (edit) |
+| POST | /api/leads/:id/follow-ups | Admin, SA |
+| GET | /api/students/batches | Admin, SA |
+| POST | /api/students/preview | Admin, SA |
+| GET / POST | /api/students | staff (list) · Admin, SA (admit) |
+| GET | /api/students/me | Student |
+| GET / PATCH | /api/students/:id | staff (read) · Admin, SA (edit) |
+| POST | /api/students/:id/courses | Admin, SA |
+| POST | /api/students/:id/discount | SA |
+| POST | /api/students/:id/resend-login | Admin, SA |
+| POST / DELETE | /api/students/:id/files | Admin, SA |

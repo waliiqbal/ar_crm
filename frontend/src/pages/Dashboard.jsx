@@ -8,23 +8,52 @@ export default function Dashboard() {
   const { user } = useAuth();
   const staff = user.role !== 'student';
   const canScans = ['super_admin', 'regional_manager', 'admin', 'hr'].includes(user.role);
+  const canLeads = ['super_admin', 'regional_manager', 'admin'].includes(user.role);
   const { data } = useLoad(async () => {
     if (!staff) return null;
-    const [c, d, s] = await Promise.all([
+    const [c, d, s, l, st] = await Promise.all([
       api('/api/courses'),
       canScans ? api('/api/devices') : Promise.resolve({ devices: [] }),
       canScans ? api(`/api/scans?date=${todayPk()}&limit=1000`) : Promise.resolve({ scans: [] }),
+      canLeads ? api('/api/leads?due=today&month=all&per=100') : Promise.resolve(null),
+      api('/api/students?per=1'),
     ]);
-    return { courses: c.courses, devices: d.devices, scans: s.scans };
+    return { courses: c.courses, devices: d.devices, scans: s.scans, due: l, students: st };
   }, []);
 
   return (
     <>
       <div className="note">
-        Welcome, <b>{user.name}</b> ({ROLE_LABELS[user.role]}). This is Phase 1: logins, users, settings, courses and attendance machines. Leads, admissions, fees, attendance reports and salaries come in the next phases.
+        Welcome, <b>{user.name}</b> ({ROLE_LABELS[user.role]}). Phase 2 adds leads, the admission form and students. Fees, attendance reports, salaries and EOD come in the next phases.
       </div>
+      {staff && data?.students?.pendingDiscounts > 0 && user.role === 'super_admin' && (
+        <div className="note warn row">
+          <span>
+            <b>{data.students.pendingDiscounts}</b> student discount{data.students.pendingDiscounts > 1 ? 's wait' : ' waits'} for your approval.
+          </span>
+          <Link className="btn s" to="/students">
+            Open students
+          </Link>
+        </div>
+      )}
       {staff && (
         <div className="cards">
+          <div className="kpi">
+            <span>Students</span>
+            <b>{data ? data.students.total : '–'}</b>
+            <Link to="/students" className="small">
+              Open students
+            </Link>
+          </div>
+          {canLeads && (
+            <div className="kpi">
+              <span>Calls due today</span>
+              <b style={{ color: data?.due?.total ? 'var(--wa)' : undefined }}>{data ? data.due.total : '–'}</b>
+              <Link to="/leads" className="small">
+                Open leads
+              </Link>
+            </div>
+          )}
           <div className="kpi">
             <span>Active courses</span>
             <b>{data ? data.courses.filter((c) => c.isActive).length : '–'}</b>
@@ -62,6 +91,7 @@ export default function Dashboard() {
           {['super_admin', 'admin'].includes(user.role) && <li>Add courses with their monthly fee, registration fee, duration, timing and campus batches.</li>}
           {user.role === 'super_admin' && <li>Register each campus attendance machine and see card scans arrive.</li>}
           {['admin', 'hr'].includes(user.role) && <li>Upload a file exported from the attendance machine if it cannot send scans by itself.</li>}
+          {['admin', 'super_admin'].includes(user.role) && <li>Add leads and their follow-ups, and fill the admission form for new students. Each student gets a roll no. and a portal login by email.</li>}
           <li>Change your password from the menu under your name at the top right.</li>
         </ul>
       </Panel>

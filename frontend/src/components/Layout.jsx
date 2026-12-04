@@ -6,6 +6,9 @@ import Icon, { Logo } from './Icon.jsx';
 
 const TITLES = {
   '/': ['Overview', 'Dashboard'],
+  '/leads': ['Admissions', 'Leads'],
+  '/admission': ['Admissions', 'New admission'],
+  '/students': ['Students', 'Students'],
   '/courses': ['Courses', 'Courses'],
   '/machines': ['Attendance', 'Machines and scans'],
   '/users': ['Admin', 'Users'],
@@ -20,7 +23,10 @@ export default function Layout({ campuses }) {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const key = Object.keys(TITLES).find((k) => (k === '/' ? loc.pathname === '/' : loc.pathname.startsWith(k))) || '/';
-  const [crumb, title] = TITLES[key];
+  let [crumb, title] = TITLES[key];
+  if (/^\/leads\/./.test(loc.pathname)) title = 'Lead';
+  if (/^\/students\/./.test(loc.pathname)) title = 'Student';
+  if (user.role === 'student' && key === '/') [crumb, title] = ['Student portal', 'My profile'];
   const initials = user.name
     .split(' ')
     .map((w) => w[0])
@@ -59,7 +65,7 @@ export default function Layout({ campuses }) {
             );
           })}
         </nav>
-        <div className="side-foot">Phase 1 · foundation</div>
+        <div className="side-foot">Phase 2 · leads and admissions</div>
       </aside>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <div className="main">

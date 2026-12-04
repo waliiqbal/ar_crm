@@ -8,7 +8,12 @@ import { MENU } from './constants.js';
 import Audit from './pages/Audit.jsx';
 import { ChangePasswordForm, FirstPassword, ForgotPassword, Login } from './pages/AuthPages.jsx';
 import Courses from './pages/Courses.jsx';
+import Admission from './pages/Admission.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import LeadDetail from './pages/LeadDetail.jsx';
+import Leads from './pages/Leads.jsx';
+import StudentDetail from './pages/StudentDetail.jsx';
+import Students from './pages/Students.jsx';
 import Machines from './pages/Machines.jsx';
 import Settings from './pages/Settings.jsx';
 import Users from './pages/Users.jsx';
@@ -41,7 +46,12 @@ function Signed() {
   return (
     <Routes>
       <Route element={<Layout {...p} />}>
-        <Route index element={<Dashboard />} />
+        <Route index element={user.role === 'student' ? <StudentDetail {...p} self /> : <Dashboard />} />
+        <Route path="/leads" element={<Guard path="/leads"><Leads {...p} /></Guard>} />
+        <Route path="/leads/:id" element={<Guard path="/leads"><LeadDetail {...p} /></Guard>} />
+        <Route path="/admission" element={<Guard path="/admission"><Admission {...p} /></Guard>} />
+        <Route path="/students" element={<Guard path="/students"><Students {...p} /></Guard>} />
+        <Route path="/students/:id" element={<Guard path="/students"><StudentDetail {...p} /></Guard>} />
         <Route path="/courses" element={<Guard path="/courses"><Courses {...p} /></Guard>} />
         <Route path="/machines" element={<Guard path="/machines"><Machines {...p} /></Guard>} />
         <Route path="/users" element={<Guard path="/users"><Users {...p} /></Guard>} />

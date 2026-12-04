@@ -6,6 +6,7 @@ import { Campus } from '../models/Campus.js';
 import { nextSeq } from '../models/Counter.js';
 import { User } from '../models/User.js';
 import { audit } from '../utils/audit.js';
+import { linkEarlierScans } from '../services/scans.js';
 import { badRequest, conflict, forbidden, notFound, parse, toPaisa } from '../utils/http.js';
 import { sendMail, welcomeEmail } from '../utils/mailer.js';
 import { generatePassword, hashSecret } from '../utils/password.js';
@@ -60,6 +61,7 @@ router.post('/', allow(ROLES.SUPER_ADMIN), async (req, res) => {
     passwordHash: await hashSecret(password),
     mustChangePassword: true,
   });
+  await linkEarlierScans({ campus: user.campus, machineId: user.machineId, userId: user._id });
   let emailed = true;
   try {
     await sendMail({ to: user.email, ...welcomeEmail({ name: user.name, email: user.email, password, roleLabel: ROLE_LABELS[user.role], extraLine: `Attendance machine ID: ${user.machineId}` }) });
@@ -80,6 +82,7 @@ router.patch('/:id', allow(ROLES.SUPER_ADMIN), async (req, res) => {
     await assertCampusExists(body.campus);
     user.campus = body.campus;
     user.machineId = await nextStaffMachineId(body.campus); // new campus, new machine
+    await linkEarlierScans({ campus: user.campus, machineId: user.machineId, userId: user._id });
   }
   for (const k of ['name', 'phone', 'designation', 'role', 'isActive']) if (body[k] !== undefined) user[k] = body[k];
   if (body.salary !== undefined) user.salaryPaisa = toPaisa(body.salary);
