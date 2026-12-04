@@ -108,3 +108,10 @@ export function parseScanText(text) {
     return { machineUserId: /^[A-Za-z0-9-]{1,20}$/.test(machineUserId) ? machineUserId : '', at: dtStr ? normaliseDateTime(dtStr) : null, raw: line };
   });
 }
+
+/** After a person gets a machine ID, link the scans that arrived before they were added. */
+export async function linkEarlierScans({ campus, machineId, userId }) {
+  if (!machineId) return 0;
+  const r = await Scan.updateMany({ campus, machineUserId: String(machineId), user: null }, { $set: { user: userId } });
+  return r.modifiedCount || 0;
+}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { DAY_NAMES, nm, t12 } from '../constants.js';
+import { DAY_NAMES, fmtDate, nm, t12 } from '../constants.js';
 import { ErrorNote, Field, Loading, Panel, useLoad, useToast } from '../components/ui.jsx';
 
 export default function Settings({ campuses }) {
@@ -29,7 +29,7 @@ export default function Settings({ campuses }) {
     try {
       const r = await api('/api/settings', {
         method: 'PUT',
-        body: { ...f, graceMinutes: Number(f.graceMinutes), paidLeavesPerMonth: Number(f.paidLeavesPerMonth), maxDiscountPercent: Number(f.maxDiscountPercent), feeDueDay: Number(f.feeDueDay), admissionFee: Number(f.admissionFee) },
+        body: { ...f, graceMinutes: Number(f.graceMinutes), studentGraceMinutes: Number(f.studentGraceMinutes), holidays: (f.holidays || []).filter((h) => h.date), paidLeavesPerMonth: Number(f.paidLeavesPerMonth), maxDiscountPercent: Number(f.maxDiscountPercent), feeDueDay: Number(f.feeDueDay), admissionFee: Number(f.admissionFee), admissionDueDays: Number(f.admissionDueDays) },
       });
       setF(r.rules);
       toast('Rules saved for all campuses');
@@ -48,10 +48,13 @@ export default function Settings({ campuses }) {
             <div><dt>Office timing</dt><dd>{t12(f.officeStart)} – {t12(f.officeEnd)}</dd></div>
             <div><dt>Grace time for coming late</dt><dd>{f.graceMinutes} minutes</dd></div>
             <div><dt>Paid leaves per month</dt><dd>{f.paidLeavesPerMonth}</dd></div>
+            <div><dt>Student late after class start</dt><dd>{f.studentGraceMinutes} minutes</dd></div>
+            <div><dt>Holidays</dt><dd>{f.holidays?.length ? f.holidays.map((h) => `${fmtDate(h.date)}${h.name ? ` (${h.name})` : ''}`).join(', ') : 'None'}</dd></div>
             <div><dt>Working days</dt><dd>{f.workingDays.map((d) => DAY_NAMES[d].slice(0, 3)).join(', ')}</dd></div>
             <div><dt>Max discount staff can give</dt><dd>{f.maxDiscountPercent}%</dd></div>
             <div><dt>Fee due day</dt><dd>{f.feeDueDay} of every month</dd></div>
-            <div><dt>Admission fee</dt><dd>PKR {nm(f.admissionFee)}</dd></div>
+            <div><dt>Admission fee</dt><dd>PKR {nm(f.admissionFee)}, pay within {f.admissionDueDays} days</dd></div>
+            <div><dt>Bank on vouchers</dt><dd>{f.bankName ? `${f.bankName} · ${f.bankAccountTitle} · ${f.bankAccountNo}` : 'Not set yet'}</dd></div>
           </dl>
         </Panel>
         <CampusList campuses={campuses} />
@@ -92,8 +95,28 @@ export default function Settings({ campuses }) {
             </label>
           ))}
         </fieldset>
+        <span className="lbl">Holidays (no attendance, no short hours, for staff and students)</span>
+        <div className="hol">
+          {(f.holidays || []).map((h, i) => (
+            <div className="row nowrap" key={i}>
+              <input type="date" aria-label="Holiday date" value={h.date} onChange={(e) => setF({ ...f, holidays: f.holidays.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)) })} />
+              <input aria-label="Holiday name" value={h.name} placeholder="e.g. Eid ul Fitr" onChange={(e) => setF({ ...f, holidays: f.holidays.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
+              <button className="btn s g" type="button" onClick={() => setF({ ...f, holidays: f.holidays.filter((_, j) => j !== i) })}>
+                Remove
+              </button>
+            </div>
+          ))}
+          <div>
+            <button className="btn s g" type="button" onClick={() => setF({ ...f, holidays: [...(f.holidays || []), { date: '', name: '' }] })}>
+              + Add holiday
+            </button>
+          </div>
+        </div>
         <span className="lbl">Students and fees</span>
         <div className="form">
+          <Field label="Student is late after class start + (minutes)" id="s4b">
+            <input id="s4b" type="number" min="0" max="120" required value={f.studentGraceMinutes} onChange={set('studentGraceMinutes')} />
+          </Field>
           <Field label="Max discount staff can give (%)" id="s5" hint="More than this needs Super Admin approval.">
             <input id="s5" type="number" min="0" max="100" step="0.5" required value={f.maxDiscountPercent} onChange={set('maxDiscountPercent')} />
           </Field>
@@ -102,6 +125,21 @@ export default function Settings({ campuses }) {
           </Field>
           <Field label="Admission fee, one time per student (PKR)" id="s7">
             <input id="s7" type="number" min="0" step="500" required value={f.admissionFee} onChange={set('admissionFee')} />
+          </Field>
+          <Field label="Days to pay the admission fee" id="s8">
+            <input id="s8" type="number" min="1" max="60" required value={f.admissionDueDays} onChange={set('admissionDueDays')} />
+          </Field>
+        </div>
+        <span className="lbl">Bank account printed on vouchers</span>
+        <div className="form">
+          <Field label="Bank" id="s9">
+            <input id="s9" value={f.bankName} onChange={set('bankName')} placeholder="e.g. Meezan Bank" />
+          </Field>
+          <Field label="Account title" id="s10">
+            <input id="s10" value={f.bankAccountTitle} onChange={set('bankAccountTitle')} placeholder="e.g. AR Aerospace" />
+          </Field>
+          <Field label="Account no. / IBAN" id="s11">
+            <input id="s11" value={f.bankAccountNo} onChange={set('bankAccountNo')} />
           </Field>
         </div>
         <div className="row" style={{ marginTop: 16 }}>

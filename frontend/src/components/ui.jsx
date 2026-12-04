@@ -30,6 +30,19 @@ export function Field({ label, id, hint, error, children, wide }) {
 
 const PILL = {
   Active: 'ok',
+  New: 'nu',
+  Contacted: 'wa',
+  Interested: 'wa',
+  'Visit booked': 'wa',
+  Admitted: 'ok',
+  Lost: 'no',
+  'Admission pending': 'wa',
+  'Discount needs approval': 'wa',
+  'Discount rejected': 'no',
+  'Not paid': 'no',
+  Paid: 'ok',
+  Overdue: 'no',
+  Today: 'wa',
   Inactive: 'nu',
   'Must change password': 'wa',
   Online: 'ok',
@@ -127,4 +140,36 @@ export function useLoad(fn, deps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, n]);
   return { ...state, reload: () => setN((x) => x + 1) };
+}
+
+export function Pager({ total, page, per, onPage }) {
+  const pages = Math.max(1, Math.ceil(total / per));
+  if (pages <= 1) return null;
+  return (
+    <div className="pager">
+      <span className="small">
+        {(page - 1) * per + 1}–{Math.min(page * per, total)} of {total}
+      </span>
+      <span className="sp" />
+      <button className="btn s g" type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        ‹ Previous
+      </button>
+      <span className="small">
+        Page {page} of {pages}
+      </span>
+      <button className="btn s g" type="button" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+        Next ›
+      </button>
+    </div>
+  );
+}
+
+export function Avatar({ name, url, size = 36 }) {
+  const initials = String(name || '?')
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  return url ? <img className="avatar" src={url} alt="" width={size} height={size} style={{ width: size, height: size }} /> : <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.36 }}>{initials}</span>;
 }
