@@ -15,14 +15,17 @@ const AD = 'admin';
 const HR = 'hr';
 const IN = 'instructor';
 
-// Menu by role. Later phases add Fees, Attendance reports, Salaries and EOD.
+// Menu by role. Phase 5 adds EOD reports and the dashboards.
 export const MENU = [
   { group: 'Overview', items: [{ to: '/', label: 'Dashboard', icon: 'dash', roles: [SA, RM, AD, HR, IN] }] },
   {
     group: 'My portal',
     items: [
       { to: '/', label: 'My profile', icon: 'cap', roles: ['student'] },
+      { to: '/my-attendance', label: 'My attendance', icon: 'cal', roles: ['student', RM, AD, HR, IN] },
+      { to: '/my-progress', label: 'My progress', icon: 'chart', roles: ['student'] },
       { to: '/my-fees', label: 'My fees', icon: 'card', roles: ['student'] },
+      { to: '/my-slips', label: 'My salary slips', icon: 'slip', roles: [RM, AD, HR, IN] },
     ],
   },
   {
@@ -39,7 +42,22 @@ export const MENU = [
       { to: '/admission-fees', label: 'Admission fees', icon: 'card', roles: [SA, RM, AD] },
     ],
   },
-  { group: 'Students', items: [{ to: '/students', label: 'Students', icon: 'cap', roles: [SA, RM, AD, HR, IN] }] },
+  {
+    group: 'Students',
+    items: [
+      { to: '/students', label: 'Students', icon: 'cap', roles: [SA, RM, AD, HR, IN] },
+      { to: '/student-attendance', label: 'Student attendance', icon: 'cal', roles: [SA, RM, AD, IN] },
+      { to: '/progress', label: 'Progress reports', icon: 'chart', roles: [SA, RM, AD, IN] },
+      { to: '/course-plan', label: 'Course plan', icon: 'plan', roles: [SA, RM, IN] },
+    ],
+  },
+  {
+    group: 'Staff',
+    items: [
+      { to: '/staff-attendance', label: 'Staff attendance', icon: 'users', roles: [SA, RM, HR] },
+      { to: '/salaries', label: 'Salaries', icon: 'money', roles: [SA, HR] },
+    ],
+  },
   { group: 'Courses', items: [{ to: '/courses', label: 'Courses', icon: 'book', roles: [SA, RM, AD, HR, IN] }] },
   { group: 'Attendance', items: [{ to: '/machines', label: 'Machines and scans', icon: 'scan', roles: [SA, RM, AD, HR] }] },
   {

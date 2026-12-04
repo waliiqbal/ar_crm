@@ -10,6 +10,7 @@ import { linkEarlierScans } from '../services/scans.js';
 import { badRequest, conflict, forbidden, notFound, parse, toPaisa } from '../utils/http.js';
 import { sendMail, welcomeEmail } from '../utils/mailer.js';
 import { generatePassword, hashSecret } from '../utils/password.js';
+import { todayLocal } from '../utils/time.js';
 
 const router = Router();
 
@@ -20,6 +21,7 @@ const base = {
   role: z.enum(STAFF_ROLES, { error: 'Choose a role.' }),
   campus: z.string().trim().toUpperCase(),
   salary: z.coerce.number().min(0).max(10_000_000).optional().default(0),
+  joinedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Joining date must be YYYY-MM-DD.').optional(),
 };
 
 const createSchema = z.object({ ...base, email: z.string().trim().toLowerCase().pipe(z.email('Enter a valid email.')) });
@@ -57,6 +59,7 @@ router.post('/', allow(ROLES.SUPER_ADMIN), async (req, res) => {
     campus: body.campus,
     designation: body.designation || ROLE_LABELS[body.role],
     salaryPaisa: toPaisa(body.salary),
+    joinedOn: body.joinedOn || todayLocal(),
     machineId: await nextStaffMachineId(body.campus),
     passwordHash: await hashSecret(password),
     mustChangePassword: true,
@@ -74,7 +77,9 @@ router.post('/', allow(ROLES.SUPER_ADMIN), async (req, res) => {
 });
 
 router.patch('/:id', allow(ROLES.SUPER_ADMIN), async (req, res) => {
-  const body = parse(updateSchema, req.body);
+  const parsed = parse(updateSchema, req.body);
+  // Only the fields that were sent (partial() would otherwise fill in defaults).
+  const body = Object.fromEntries(Object.entries(parsed).filter(([k]) => Object.hasOwn(req.body || {}, k)));
   const user = await User.findById(req.params.id);
   if (!user || user.role === ROLES.STUDENT) throw notFound('User not found.');
   if (user.role === ROLES.SUPER_ADMIN) throw forbidden('The Super Admin account cannot be changed here.');
@@ -84,7 +89,7 @@ router.patch('/:id', allow(ROLES.SUPER_ADMIN), async (req, res) => {
     user.machineId = await nextStaffMachineId(body.campus); // new campus, new machine
     await linkEarlierScans({ campus: user.campus, machineId: user.machineId, userId: user._id });
   }
-  for (const k of ['name', 'phone', 'designation', 'role', 'isActive']) if (body[k] !== undefined) user[k] = body[k];
+  for (const k of ['name', 'phone', 'designation', 'role', 'isActive', 'joinedOn']) if (body[k] !== undefined) user[k] = body[k];
   if (body.salary !== undefined) user.salaryPaisa = toPaisa(body.salary);
   await user.save();
   await audit(req, { action: 'user.update', entity: 'User', entityId: user._id, campus: user.campus, details: body });

@@ -7,11 +7,14 @@ import { ROLES } from './config/constants.js';
 import { allow, blockUntilPasswordChanged, campusScope, requireAuth } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { AuditLog } from './models/AuditLog.js';
+import attendanceRoutes from './routes/attendance.js';
 import authRoutes from './routes/auth.js';
 import courseRoutes from './routes/courses.js';
 import deviceRoutes, { scansRouter } from './routes/devices.js';
 import { iclockRouter, machineApiRouter } from './routes/machine.js';
 import leadRoutes from './routes/leads.js';
+import { planRouter, progressRouter } from './routes/progress.js';
+import salaryRoutes from './routes/salaries.js';
 import settingsRoutes from './routes/settings.js';
 import studentRoutes from './routes/students.js';
 import voucherRoutes from './routes/vouchers.js';
@@ -49,6 +52,10 @@ export function createApp() {
   app.use('/api/leads', ...secure, leadRoutes);
   app.use('/api/students', ...secure, studentRoutes);
   app.use('/api/vouchers', ...secure, voucherRoutes);
+  app.use('/api/attendance', ...secure, attendanceRoutes);
+  app.use('/api/salaries', ...secure, salaryRoutes);
+  app.use('/api/progress', ...secure, progressRouter);
+  app.use('/api/plans', ...secure, planRouter);
 
   app.get('/api/audit', ...secure, allow(ROLES.SUPER_ADMIN, ROLES.REGIONAL_MANAGER), async (req, res) => {
     const scope = campusScope(req.user);

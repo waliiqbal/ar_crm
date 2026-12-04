@@ -16,7 +16,7 @@ ar_crm/
 | 1. Foundation | Login, roles, users (password by email), change / forgot password with email OTP, settings, campuses, courses with campus batches, attendance machines (card scans into the CRM), activity log | Done |
 | 2. Leads + Admission + Students | Leads and follow-ups, admission form (photo and documents on Cloudinary), roll no. (also the machine ID), student portal login | Done |
 | 3. Fees | Admission fee voucher, monthly vouchers, Mark Paid (cash / bank), PAID stamp, student "My fees" | **This branch** |
-| 4. Attendance + Salary | Student and staff attendance from the machine, progress reports, hourly salary, salary slips | |
+| 4. Attendance + Salary | Student and staff attendance from the machine, corrections, progress reports, course plan, hourly salary, salary slips | **This branch** |
 | 5. EOD + Dashboards + Live | EOD reports and reviews, dashboards, income and expense sheets, deploy | |
 
 ## Run it on your computer
@@ -153,6 +153,52 @@ On saving:
 - **Student page**: all the student's vouchers with Voucher and Mark Paid.
 - **Student portal → My fees**: what to pay now, all vouchers, open and print any of them.
 - **Settings**: bank name, account title and account no. printed on vouchers; days to pay the admission fee.
+
+## What Phase 4 adds
+
+Attendance is **never typed in**. It is worked out from the card scans every time (`backend/src/services/attendance.js`), plus hand corrections. So a late-arriving machine file or a correction changes the result straight away.
+
+**Students** (roll no. = machine ID)
+- A day counts when it is a working day, a course of the student runs that month, and the admission fee was paid on or before that day.
+- **Present / Late** from the first scan of the day: late after the earliest class start + "Student is late after" minutes (Settings, default 15). No scan = **Absent**. Out time = last scan.
+- **Instructor corrects** a day (Present / Late / Absent / Leave) with a reason. Leave does not count for or against the percentage. Removing a correction also needs a reason. All in the activity log.
+- **Student attendance** page: month view (Present, Late, Absent, Leave, % with a red bar under 75%) or one day (in, out, status). Filters: campus, month, date, course, name / roll no., status. Click a student for the daily detail.
+- **Progress reports**: per course batch and month: attendance %, weekly tests %, module exam and marks, teacher remark. Instructor saves; Admin, Regional Manager and Super Admin view. WhatsApp button opens a ready message to the guardian.
+- **Course plan**: the Instructor adds weekly topics per batch (Planned / In progress / Done); Regional Manager and Super Admin pick an instructor and view.
+- **Student portal**: My attendance (daily), My progress, and a short attendance box on My profile.
+
+**Staff** (machine IDs 9001+) — hourly rules from the decisions file
+- Check in = first scan, check out = last scan.
+- **Late**: after the grace time, all late minutes are short. **Left early**: minutes before office end, no grace. **Absent**: the whole day is short. **Paid leave**: the first absent days, up to the Settings limit.
+- **Missing check-out** (only one scan): the day counts as short until HR corrects it. Today never shows short while the person is still at work.
+- Days before the **joining date** (Users → Joining date) count as short. **Holidays** (Settings) and off days are not working days. Overtime is not counted.
+- Hours needed = working days × office hours. Hourly rate = salary ÷ hours needed. Deduction = short hours × rate.
+- **HR corrects** a day (check in / check out, empty = absent) with a reason; logged.
+- **Staff attendance** page (SA, RM, HR): month view (On time, Late, Left early, Absent, Paid leave, Short hours) or one day. Regional Manager sees no money.
+- **Salaries** (SA, HR): salary, hours needed / worked, paid leave, short hours, deduction, payable, totals. **Make salary slips** after the month ends (making again replaces them with fresh figures, same slip numbers; a row shows *Changed* if attendance was corrected after). Slip: print or save as PDF.
+- **My attendance** and **My salary slips** for every staff member.
+
+**Settings**: Student late minutes, Holidays list. **Users**: Joining date.
+
+## API overview (Phase 4)
+
+| Method | Path | Who |
+|---|---|---|
+| GET | /api/attendance/students?month=&date=&campus=&q=&course=&status= | SA, RM, Admin, Instructor |
+| GET | /api/attendance/students/:id?month= | SA, RM, Admin, Instructor |
+| PUT / DELETE | /api/attendance/students/:id/days/:date | SA, Instructor (reason required) |
+| GET | /api/attendance/staff?month=&date=&campus=&role=&q=&status= | SA, RM, HR |
+| GET | /api/attendance/staff/:id?month= | SA, RM, HR (salary figures only SA / HR) |
+| PUT / DELETE | /api/attendance/staff/:id/days/:date | SA, HR (reason required) |
+| GET | /api/attendance/me?month= | Student or staff (own) |
+| GET | /api/salaries?month=&campus=&role=&q= | SA, HR |
+| POST | /api/salaries/slips { month, campus? } | SA, HR (finished months only) |
+| GET | /api/salaries/slips/:id | SA, HR, or the owner |
+| GET | /api/salaries/my-slips | Staff |
+| GET | /api/progress/batches?campus=&month= | SA, RM, Admin, Instructor |
+| GET / PUT | /api/progress?campus=&course=&startMonth=&month= | view: SA, RM, Admin, Instructor · save: SA, Instructor |
+| GET | /api/progress/me · /api/progress/student/:id | Student · staff |
+| GET / POST / PATCH / DELETE | /api/plans | view: SA, RM, Instructor · change: the Instructor |
 
 ## API overview (Phase 1)
 

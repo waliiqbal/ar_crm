@@ -6,6 +6,26 @@ import { STUDENT_STATUS, addMonths, fmtDate, monthLabel, monthLong, nm, t12, tod
 import { Avatar, Empty, ErrorNote, Field, Loading, Modal, Panel, Pill, useLoad, useToast } from '../components/ui.jsx';
 import { DOC_LABELS } from './Admission.jsx';
 import { VoucherList } from '../components/Voucher.jsx';
+import { PctBar } from '../components/Att.jsx';
+
+/** This month's attendance in short, with a link to the daily detail. */
+function AttendanceSummary({ self, id }) {
+  const { user } = useAuth();
+  const { data } = useLoad(() => api(self ? '/api/attendance/me' : `/api/attendance/students/${id}`), [self, id]);
+  if (!data) return null;
+  const s = data.summary;
+  const link = self ? '/my-attendance' : ['super_admin', 'regional_manager', 'admin', 'instructor'].includes(user.role) ? `/student-attendance/${id}` : null;
+  return (
+    <Panel title={`Attendance · ${monthLong(s.month)}`} sub="From card scans on the machine" actions={link && <Link className="btn s g" to={link}>Daily detail</Link>}>
+      <div className="row" style={{ gap: 24 }}>
+        <span>Present <b>{s.present}</b></span>
+        <span>Late <b style={{ color: 'var(--wa)' }}>{s.late}</b></span>
+        <span>Absent <b style={{ color: 'var(--no)' }}>{s.absent}</b></span>
+        <div style={{ minWidth: 200 }}><PctBar pc={s.percent} /></div>
+      </div>
+    </Panel>
+  );
+}
 
 /** Joins months in a row that cost the same (no registration) into one line. */
 function groupPlan(plan) {
@@ -372,6 +392,7 @@ export default function StudentDetail({ campuses, self = false }) {
         </div>
       </div>
 
+      {s.status === 'active' && <AttendanceSummary self={self} id={id} />}
       <Panel title="Courses" sub="Each course is charged only for its own months">
         {s.courses.length ? (
           <div className="scroll">

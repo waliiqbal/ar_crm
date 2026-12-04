@@ -290,3 +290,21 @@ textarea { min-height: 80px; resize: vertical; }
   .modal { position: absolute; background: #fff; }
   .vp { border: 0; }
 }
+
+/* ---------- Phase 4: attendance, progress, salaries ---------- */
+.att { display: flex; align-items: center; gap: 10px; min-width: 140px; }
+.att .bar { flex: 1; height: 8px; border-radius: 4px; background: var(--soft); border: 1px solid var(--line); overflow: hidden; }
+.att .bar i { display: block; height: 100%; background: var(--ok); }
+.att.low .bar i { background: var(--no); }
+.att.low b { color: var(--no); }
+.att b { font-size: 13px; min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+.tbl tr.hl td { background: var(--accSoft); }
+.tbl tfoot td { font-weight: 600; border-top: 2px solid var(--line); background: var(--soft); padding: 10px 12px; }
+.slip-h { display: block; font-size: 13px; margin-top: 4px; }
+.vp-f.four { grid-template-columns: repeat(4, 1fr); margin-top: 8px; }
+.hol { display: grid; gap: 8px; margin: 6px 0 16px; max-width: 560px; }
+.hol .row input { flex: 1; }
+.row.nowrap { flex-wrap: nowrap; }
+@media (max-width: 700px) {
+  .vp-f.four { grid-template-columns: 1fr 1fr; }
+}
