@@ -69,3 +69,10 @@ It works once and expires in ${minutes} minutes. If you did not ask for this, ig
 <p style="color:#6b7686;font-size:13px">It works once and expires in ${minutes} minutes. If you did not ask for this, ignore this email.</p>`);
   return { subject: 'Your password reset code', text, html };
 }
+
+export function eodReminderEmail({ name, date }) {
+  const url = `${env.appUrl}/my-eod`;
+  const text = `Hello ${name},\n\nYour end of day report for ${date} has not been sent yet. Please send it here: ${url}`;
+  const html = layout('EOD report reminder', `<p>Hello ${esc(name)},</p><p>Your end of day report for <b>${esc(date)}</b> has not been sent yet.</p><p><a href="${url}" style="display:inline-block;background:#1d5fbf;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px">Send my EOD report</a></p>`);
+  return { subject: 'Reminder: send your EOD report', text, html };
+}

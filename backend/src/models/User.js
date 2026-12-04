@@ -14,6 +14,8 @@ const userSchema = new mongoose.Schema(
     salaryPaisa: { type: Number, default: 0, min: 0 },
     // ID this person uses on the campus attendance machine. Unique per campus.
     machineId: { type: String, default: null },
+    // First working day (YYYY-MM-DD). Days before it are not counted in attendance or salary.
+    joinedOn: { type: String, default: null },
     passwordHash: { type: String, required: true, select: false },
     mustChangePassword: { type: Boolean, default: true },
     passwordChangedAt: { type: Date, default: null },
@@ -37,6 +39,7 @@ userSchema.methods.toPublic = function toPublic() {
     designation: this.designation,
     salary: Math.round((this.salaryPaisa || 0) / 100),
     machineId: this.machineId,
+    joinedOn: this.joinedOn || (this.createdAt ? this.createdAt.toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }) : null),
     mustChangePassword: this.mustChangePassword,
     isActive: this.isActive,
     lastLoginAt: this.lastLoginAt,

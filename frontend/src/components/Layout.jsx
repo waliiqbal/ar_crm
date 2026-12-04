@@ -12,6 +12,19 @@ const TITLES = {
   '/fees': ['Finance', 'Fees'],
   '/admission-fees': ['Finance', 'Admission fees'],
   '/my-fees': ['Student portal', 'My fees'],
+  '/my-attendance': ['My portal', 'My attendance'],
+  '/my-progress': ['Student portal', 'My progress'],
+  '/my-slips': ['My portal', 'My salary slips'],
+  '/student-attendance': ['Students', 'Student attendance'],
+  '/progress': ['Students', 'Progress reports'],
+  '/course-plan': ['Students', 'Course plan'],
+  '/staff-attendance': ['Staff', 'Staff attendance'],
+  '/salaries': ['Staff', 'Salaries'],
+  '/eod': ['Overview', 'EOD reports'],
+  '/my-eod': ['Overview', 'My EOD report'],
+  '/expenses': ['Finance', 'Expenses'],
+  '/income': ['Finance', 'Income sheet'],
+  '/expense-sheet': ['Finance', 'Expense sheet'],
   '/courses': ['Courses', 'Courses'],
   '/machines': ['Attendance', 'Machines and scans'],
   '/users': ['Admin', 'Users'],
@@ -25,10 +38,12 @@ export default function Layout({ campuses }) {
   const loc = useLocation();
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
-  const key = Object.keys(TITLES).find((k) => (k === '/' ? loc.pathname === '/' : loc.pathname.startsWith(k))) || '/';
+  const key = Object.keys(TITLES).find((k) => loc.pathname === k || (k !== '/' && loc.pathname.startsWith(`${k}/`))) || '/';
   let [crumb, title] = TITLES[key];
   if (/^\/leads\/./.test(loc.pathname)) title = 'Lead';
   if (/^\/students\/./.test(loc.pathname)) title = 'Student';
+  if (/^\/eod\/./.test(loc.pathname)) title = 'EOD report';
+  if (/^\/staff-attendance\/./.test(loc.pathname) && new URLSearchParams(loc.search).get('back') === 'salaries') [crumb, title] = ['Staff', 'Salary detail'];
   if (user.role === 'student' && key === '/') [crumb, title] = ['Student portal', 'My profile'];
   const initials = user.name
     .split(' ')
@@ -68,7 +83,7 @@ export default function Layout({ campuses }) {
             );
           })}
         </nav>
-        <div className="side-foot">Phase 3 · fees</div>
+        <div className="side-foot">v1.0</div>
       </aside>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <div className="main">
