@@ -22,6 +22,8 @@ export const env = {
     .map((s) => s.trim())
     .filter(Boolean),
   timezone: process.env.TIMEZONE || 'Asia/Karachi',
+  // Folder with the built React app (frontend/dist). When set, this server also serves the website.
+  frontendDir: process.env.FRONTEND_DIR || '',
   // MAIL_MODE=smtp sends real email. MAIL_MODE=log only prints it (for local testing without SMTP).
   mailMode: process.env.MAIL_MODE || 'smtp',
   email: {
@@ -43,3 +45,15 @@ export const env = {
 };
 
 export const isTest = env.nodeEnv === 'test';
+export const isProd = env.nodeEnv === 'production';
+
+// Stop a live server from starting with unsafe settings.
+if (isProd) {
+  const problems = [];
+  if (env.jwtSecret.length < 32 || env.jwtSecret === 'change-me') problems.push('JWT_SECRET must be a long random text (32+ characters).');
+  if (env.mailMode !== 'smtp') problems.push('MAIL_MODE must be smtp on the live server, or nobody gets their password.');
+  if (!env.email.user || !env.email.pass) problems.push('EMAIL_USER and EMAIL_PASS are needed to send passwords and OTPs.');
+  if (!env.cloudinary.cloudName) problems.push('Cloudinary settings are needed to store photos and documents.');
+  if (!/^https:\/\//.test(env.appUrl)) console.warn('[env] APP_URL should be the https:// address of the live site.');
+  if (problems.length) throw new Error(`Live server settings are not safe:\n- ${problems.join('\n- ')}`);
+}

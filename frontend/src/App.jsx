@@ -19,6 +19,8 @@ import Students from './pages/Students.jsx';
 import Machines from './pages/Machines.jsx';
 import Settings from './pages/Settings.jsx';
 import Users from './pages/Users.jsx';
+import EodList, { EodDetail, MyEod } from './pages/Eod.jsx';
+import Statement, { Expenses } from './pages/Finance.jsx';
 import Progress, { CoursePlan, MyProgress } from './pages/Progress.jsx';
 import Salaries, { MyAttendance, MySlips } from './pages/Salaries.jsx';
 import StaffAttendance, { StaffAttendanceDetail } from './pages/StaffAttendance.jsx';
@@ -53,7 +55,7 @@ function Signed() {
   return (
     <Routes>
       <Route element={<Layout {...p} />}>
-        <Route index element={user.role === 'student' ? <StudentDetail {...p} self /> : <Dashboard />} />
+        <Route index element={user.role === 'student' ? <StudentDetail {...p} self /> : <Dashboard {...p} />} />
         <Route path="/leads" element={<Guard path="/leads"><Leads {...p} /></Guard>} />
         <Route path="/leads/:id" element={<Guard path="/leads"><LeadDetail {...p} /></Guard>} />
         <Route path="/admission" element={<Guard path="/admission"><Admission {...p} key={loc.key} /></Guard>} />
@@ -72,6 +74,12 @@ function Signed() {
         <Route path="/my-attendance" element={<Guard path="/my-attendance"><MyAttendance /></Guard>} />
         <Route path="/my-progress" element={<Guard path="/my-progress"><MyProgress /></Guard>} />
         <Route path="/my-slips" element={<Guard path="/my-slips"><MySlips {...p} /></Guard>} />
+        <Route path="/eod" element={<Guard path="/eod"><EodList {...p} /></Guard>} />
+        <Route path="/eod/:userId/:date" element={<EodDetail key={loc.pathname} />} />
+        <Route path="/my-eod" element={<Guard path="/my-eod"><MyEod /></Guard>} />
+        <Route path="/expenses" element={<Guard path="/expenses"><Expenses {...p} /></Guard>} />
+        <Route path="/income" element={<Guard path="/income"><Statement {...p} key="i" kind="income" /></Guard>} />
+        <Route path="/expense-sheet" element={<Guard path="/expense-sheet"><Statement {...p} key="e" kind="expense" /></Guard>} />
         <Route path="/courses" element={<Guard path="/courses"><Courses {...p} /></Guard>} />
         <Route path="/machines" element={<Guard path="/machines"><Machines {...p} /></Guard>} />
         <Route path="/users" element={<Guard path="/users"><Users {...p} /></Guard>} />

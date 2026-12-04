@@ -15,9 +15,16 @@ const AD = 'admin';
 const HR = 'hr';
 const IN = 'instructor';
 
-// Menu by role. Phase 5 adds EOD reports and the dashboards.
+// Menu by role.
 export const MENU = [
-  { group: 'Overview', items: [{ to: '/', label: 'Dashboard', icon: 'dash', roles: [SA, RM, AD, HR, IN] }] },
+  {
+    group: 'Overview',
+    items: [
+      { to: '/', label: 'Dashboard', icon: 'dash', roles: [SA, RM, AD, HR, IN] },
+      { to: '/eod', label: 'EOD reports', icon: 'eod', roles: [SA, RM] },
+      { to: '/my-eod', label: 'My EOD report', icon: 'write', roles: [RM, AD, HR, IN] },
+    ],
+  },
   {
     group: 'My portal',
     items: [
@@ -40,6 +47,9 @@ export const MENU = [
     items: [
       { to: '/fees', label: 'Fees', icon: 'card', roles: [SA, RM, AD] },
       { to: '/admission-fees', label: 'Admission fees', icon: 'card', roles: [SA, RM, AD] },
+      { to: '/expenses', label: 'Expenses', icon: 'exp', roles: [SA, RM, AD] },
+      { to: '/income', label: 'Income sheet', icon: 'inc', roles: [SA] },
+      { to: '/expense-sheet', label: 'Expense sheet', icon: 'exp', roles: [SA] },
     ],
   },
   {
