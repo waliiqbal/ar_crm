@@ -29,7 +29,7 @@ export default function Settings({ campuses }) {
     try {
       const r = await api('/api/settings', {
         method: 'PUT',
-        body: { ...f, graceMinutes: Number(f.graceMinutes), paidLeavesPerMonth: Number(f.paidLeavesPerMonth), maxDiscountPercent: Number(f.maxDiscountPercent), feeDueDay: Number(f.feeDueDay), admissionFee: Number(f.admissionFee) },
+        body: { ...f, graceMinutes: Number(f.graceMinutes), paidLeavesPerMonth: Number(f.paidLeavesPerMonth), maxDiscountPercent: Number(f.maxDiscountPercent), feeDueDay: Number(f.feeDueDay), admissionFee: Number(f.admissionFee), admissionDueDays: Number(f.admissionDueDays) },
       });
       setF(r.rules);
       toast('Rules saved for all campuses');
@@ -51,7 +51,8 @@ export default function Settings({ campuses }) {
             <div><dt>Working days</dt><dd>{f.workingDays.map((d) => DAY_NAMES[d].slice(0, 3)).join(', ')}</dd></div>
             <div><dt>Max discount staff can give</dt><dd>{f.maxDiscountPercent}%</dd></div>
             <div><dt>Fee due day</dt><dd>{f.feeDueDay} of every month</dd></div>
-            <div><dt>Admission fee</dt><dd>PKR {nm(f.admissionFee)}</dd></div>
+            <div><dt>Admission fee</dt><dd>PKR {nm(f.admissionFee)}, pay within {f.admissionDueDays} days</dd></div>
+            <div><dt>Bank on vouchers</dt><dd>{f.bankName ? `${f.bankName} · ${f.bankAccountTitle} · ${f.bankAccountNo}` : 'Not set yet'}</dd></div>
           </dl>
         </Panel>
         <CampusList campuses={campuses} />
@@ -102,6 +103,21 @@ export default function Settings({ campuses }) {
           </Field>
           <Field label="Admission fee, one time per student (PKR)" id="s7">
             <input id="s7" type="number" min="0" step="500" required value={f.admissionFee} onChange={set('admissionFee')} />
+          </Field>
+          <Field label="Days to pay the admission fee" id="s8">
+            <input id="s8" type="number" min="1" max="60" required value={f.admissionDueDays} onChange={set('admissionDueDays')} />
+          </Field>
+        </div>
+        <span className="lbl">Bank account printed on vouchers</span>
+        <div className="form">
+          <Field label="Bank" id="s9">
+            <input id="s9" value={f.bankName} onChange={set('bankName')} placeholder="e.g. Meezan Bank" />
+          </Field>
+          <Field label="Account title" id="s10">
+            <input id="s10" value={f.bankAccountTitle} onChange={set('bankAccountTitle')} placeholder="e.g. AR Aerospace" />
+          </Field>
+          <Field label="Account no. / IBAN" id="s11">
+            <input id="s11" value={f.bankAccountNo} onChange={set('bankAccountNo')} />
           </Field>
         </div>
         <div className="row" style={{ marginTop: 16 }}>

@@ -14,8 +14,8 @@ ar_crm/
 | Phase | What | Status |
 |---|---|---|
 | 1. Foundation | Login, roles, users (password by email), change / forgot password with email OTP, settings, campuses, courses with campus batches, attendance machines (card scans into the CRM), activity log | Done |
-| 2. Leads + Admission + Students | Leads and follow-ups, admission form (photo and documents on Cloudinary), roll no. (also the machine ID), student portal login | **This branch** |
-| 3. Fees | Admission fee voucher, monthly vouchers, Mark Paid (cash / bank), PAID stamp, student "My fees" | |
+| 2. Leads + Admission + Students | Leads and follow-ups, admission form (photo and documents on Cloudinary), roll no. (also the machine ID), student portal login | Done |
+| 3. Fees | Admission fee voucher, monthly vouchers, Mark Paid (cash / bank), PAID stamp, student "My fees" | **This branch** |
 | 4. Attendance + Salary | Student and staff attendance from the machine, progress reports, hourly salary, salary slips | |
 | 5. EOD + Dashboards + Live | EOD reports and reviews, dashboards, income and expense sheets, deploy | |
 
@@ -130,6 +130,30 @@ On saving:
 
 **Student portal**: the student logs in and sees their own profile, courses and fee plan.
 
+## What Phase 3 adds
+
+**One document: the fee voucher.** There is no separate receipt. When Admin marks a voucher Paid, the same voucher shows a **PAID** stamp and a Payment box (paid on, cash or bank, transaction ID, who received or checked it). That is the proof of payment.
+
+**When vouchers are made** (`backend/src/services/vouchers.js`):
+- **Admission:** the admission fee voucher `AV-<roll no.>` (due in "Days to pay the admission fee"), and, if courses were chosen, the first month voucher. That is 2 vouchers, or 1 without a course.
+- **Every month:** a voucher `FV-<campus>-<YYMM>-<roll seq>` for each student with a course running that month. The server checks every hour, so they appear on the 1st by themselves. Super Admin can also press "Make this month's vouchers". Running it again changes nothing.
+- **Course added later:** its first month is billed at once. If that month's voucher is still unpaid it is updated; if it was already paid, an extra voucher (`…-2`) is made for the difference.
+- **Discount approved later:** unpaid vouchers are updated. Paid ones never change.
+- Due date of a monthly voucher is the Settings "fee due day".
+
+**Paying** (only Admin):
+- **Mark Paid → Cash:** for cash at the campus. Print the PAID voucher for the student.
+- **Mark Paid → Bank:** after finding the roll no. and amount in the bank statement; transaction ID is optional.
+- Paying the admission voucher makes the student **Active** (courses registered).
+- Only Super Admin can **undo** a payment, with a reason. It stays in the voucher's history and the activity log.
+
+**Pages**
+- **Fees** (monthly): month, status (not paid / overdue / paid), course, search. Cards: billed, collected (cash / bank), to collect, overdue.
+- **Admission fees**: the same for admission vouchers, by admission month.
+- **Student page**: all the student's vouchers with Voucher and Mark Paid.
+- **Student portal → My fees**: what to pay now, all vouchers, open and print any of them.
+- **Settings**: bank name, account title and account no. printed on vouchers; days to pay the admission fee.
+
 ## API overview (Phase 1)
 
 | Method | Path | Who |
@@ -169,3 +193,15 @@ On saving:
 | POST | /api/students/:id/discount | SA |
 | POST | /api/students/:id/resend-login | Admin, SA |
 | POST / DELETE | /api/students/:id/files | Admin, SA |
+
+## API overview (Phase 3)
+
+| Method | Path | Who |
+|---|---|---|
+| GET | /api/vouchers?type=monthly\|admission&month=&status=&q=&course= | SA, RM, Admin |
+| POST | /api/vouchers/generate | SA |
+| GET | /api/vouchers/student/:studentId | SA, RM, Admin |
+| GET | /api/vouchers/student/me | Student |
+| GET | /api/vouchers/:id | SA, RM, Admin, or the student it belongs to |
+| POST | /api/vouchers/:id/pay | Admin |
+| POST | /api/vouchers/:id/unpay | SA |

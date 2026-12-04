@@ -26,6 +26,10 @@ router.put('/', allow(ROLES.SUPER_ADMIN), async (req, res) => {
       maxDiscountPercent: z.coerce.number().min(0).max(100),
       feeDueDay: z.coerce.number().int().min(1).max(28),
       admissionFee: z.coerce.number().min(0).max(10_000_000),
+      admissionDueDays: z.coerce.number().int().min(1).max(60).optional().default(7),
+      bankName: z.string().trim().max(60).optional().default(''),
+      bankAccountTitle: z.string().trim().max(80).optional().default(''),
+      bankAccountNo: z.string().trim().max(40).optional().default(''),
     }),
     req.body
   );

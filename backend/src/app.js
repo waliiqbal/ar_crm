@@ -14,6 +14,7 @@ import { iclockRouter, machineApiRouter } from './routes/machine.js';
 import leadRoutes from './routes/leads.js';
 import settingsRoutes from './routes/settings.js';
 import studentRoutes from './routes/students.js';
+import voucherRoutes from './routes/vouchers.js';
 import userRoutes from './routes/users.js';
 
 export function createApp() {
@@ -47,6 +48,7 @@ export function createApp() {
   app.use('/api/scans', ...secure, scansRouter);
   app.use('/api/leads', ...secure, leadRoutes);
   app.use('/api/students', ...secure, studentRoutes);
+  app.use('/api/vouchers', ...secure, voucherRoutes);
 
   app.get('/api/audit', ...secure, allow(ROLES.SUPER_ADMIN, ROLES.REGIONAL_MANAGER), async (req, res) => {
     const scope = campusScope(req.user);

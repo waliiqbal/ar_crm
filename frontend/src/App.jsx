@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { api } from './api.js';
 import { AuthProvider, useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
@@ -10,6 +10,8 @@ import { ChangePasswordForm, FirstPassword, ForgotPassword, Login } from './page
 import Courses from './pages/Courses.jsx';
 import Admission from './pages/Admission.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Fees from './pages/Fees.jsx';
+import MyFees from './pages/MyFees.jsx';
 import LeadDetail from './pages/LeadDetail.jsx';
 import Leads from './pages/Leads.jsx';
 import StudentDetail from './pages/StudentDetail.jsx';
@@ -27,6 +29,7 @@ function Guard({ path, children }) {
 
 function Signed() {
   const { user } = useAuth();
+  const loc = useLocation();
   const [campuses, setCampuses] = useState([]);
   useEffect(() => {
     if (!user.mustChangePassword)
@@ -49,7 +52,10 @@ function Signed() {
         <Route index element={user.role === 'student' ? <StudentDetail {...p} self /> : <Dashboard />} />
         <Route path="/leads" element={<Guard path="/leads"><Leads {...p} /></Guard>} />
         <Route path="/leads/:id" element={<Guard path="/leads"><LeadDetail {...p} /></Guard>} />
-        <Route path="/admission" element={<Guard path="/admission"><Admission {...p} /></Guard>} />
+        <Route path="/admission" element={<Guard path="/admission"><Admission {...p} key={loc.key} /></Guard>} />
+        <Route path="/fees" element={<Guard path="/fees"><Fees {...p} key="m" type="monthly" /></Guard>} />
+        <Route path="/admission-fees" element={<Guard path="/admission-fees"><Fees {...p} key="a" type="admission" /></Guard>} />
+        <Route path="/my-fees" element={<Guard path="/my-fees"><MyFees {...p} /></Guard>} />
         <Route path="/students" element={<Guard path="/students"><Students {...p} /></Guard>} />
         <Route path="/students/:id" element={<Guard path="/students"><StudentDetail {...p} /></Guard>} />
         <Route path="/courses" element={<Guard path="/courses"><Courses {...p} /></Guard>} />

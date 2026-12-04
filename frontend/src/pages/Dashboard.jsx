@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { ROLE_LABELS, fmtDateTime, todayPk } from '../constants.js';
+import { ROLE_LABELS, fmtDateTime, nm, todayPk } from '../constants.js';
 import { Panel, useLoad } from '../components/ui.jsx';
 
 export default function Dashboard() {
@@ -11,20 +11,22 @@ export default function Dashboard() {
   const canLeads = ['super_admin', 'regional_manager', 'admin'].includes(user.role);
   const { data } = useLoad(async () => {
     if (!staff) return null;
-    const [c, d, s, l, st] = await Promise.all([
+    const fin = ['super_admin', 'regional_manager', 'admin'].includes(user.role);
+    const [c, d, s, l, st, fee] = await Promise.all([
       api('/api/courses'),
       canScans ? api('/api/devices') : Promise.resolve({ devices: [] }),
       canScans ? api(`/api/scans?date=${todayPk()}&limit=1000`) : Promise.resolve({ scans: [] }),
       canLeads ? api('/api/leads?due=today&month=all&per=100') : Promise.resolve(null),
       api('/api/students?per=1'),
+      fin ? api('/api/vouchers?per=1') : Promise.resolve(null),
     ]);
-    return { courses: c.courses, devices: d.devices, scans: s.scans, due: l, students: st };
+    return { courses: c.courses, devices: d.devices, scans: s.scans, due: l, students: st, fee };
   }, []);
 
   return (
     <>
       <div className="note">
-        Welcome, <b>{user.name}</b> ({ROLE_LABELS[user.role]}). Phase 2 adds leads, the admission form and students. Fees, attendance reports, salaries and EOD come in the next phases.
+        Welcome, <b>{user.name}</b> ({ROLE_LABELS[user.role]}). Phase 3 adds fee vouchers and Mark Paid. Attendance reports, salaries and EOD come in the next phases.
       </div>
       {staff && data?.students?.pendingDiscounts > 0 && user.role === 'super_admin' && (
         <div className="note warn row">
@@ -45,6 +47,15 @@ export default function Dashboard() {
               Open students
             </Link>
           </div>
+          {data?.fee && (
+            <div className="kpi">
+              <span>Fees this month</span>
+              <b style={{ color: 'var(--ok)' }}>{nm(data.fee.cards.collected)}</b>
+              <Link to="/fees" className="small">
+                {nm(data.fee.cards.toCollect)} still to collect
+              </Link>
+            </div>
+          )}
           {canLeads && (
             <div className="kpi">
               <span>Calls due today</span>

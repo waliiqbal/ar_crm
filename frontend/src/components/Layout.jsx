@@ -9,6 +9,9 @@ const TITLES = {
   '/leads': ['Admissions', 'Leads'],
   '/admission': ['Admissions', 'New admission'],
   '/students': ['Students', 'Students'],
+  '/fees': ['Finance', 'Fees'],
+  '/admission-fees': ['Finance', 'Admission fees'],
+  '/my-fees': ['Student portal', 'My fees'],
   '/courses': ['Courses', 'Courses'],
   '/machines': ['Attendance', 'Machines and scans'],
   '/users': ['Admin', 'Users'],
@@ -65,7 +68,7 @@ export default function Layout({ campuses }) {
             );
           })}
         </nav>
-        <div className="side-foot">Phase 2 · leads and admissions</div>
+        <div className="side-foot">Phase 3 · fees</div>
       </aside>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <div className="main">

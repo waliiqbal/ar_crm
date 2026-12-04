@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx';
 import { STUDENT_STATUS, addMonths, fmtDate, monthLabel, monthLong, nm, t12, todayPk } from '../constants.js';
 import { Avatar, Empty, ErrorNote, Field, Loading, Modal, Panel, Pill, useLoad, useToast } from '../components/ui.jsx';
 import { DOC_LABELS } from './Admission.jsx';
+import { VoucherList } from '../components/Voucher.jsx';
 
 /** Joins months in a row that cost the same (no registration) into one line. */
 function groupPlan(plan) {
@@ -259,6 +260,13 @@ export default function StudentDetail({ campuses, self = false }) {
   const canEdit = !self && ['admin', 'super_admin'].includes(user.role);
   const toast = useToast();
   const { data, error, loading, reload } = useLoad(() => api(self ? '/api/students/me' : `/api/students/${id}`), [id, self]);
+  const sid = self ? 'me' : id;
+  const vouchers = useLoad(() => api(`/api/vouchers/student/${sid}`), [sid]);
+  const refresh = () => {
+    setOver(null);
+    reload();
+    vouchers.reload();
+  };
   const [over, setOver] = useState(null);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -345,7 +353,7 @@ export default function StudentDetail({ campuses, self = false }) {
         <div className="kpi">
           <span>Admission fee</span>
           <b>{nm(s.admissionFee.amount)}</b>
-          <span className="small">{s.admissionFee.paid ? 'Paid' : 'Not paid yet · one time, own voucher'}</span>
+          <span className="small">{s.admissionFee.paid ? <Pill>Paid</Pill> : 'Not paid yet · one time, own voucher'}</span>
         </div>
         <div className="kpi">
           <span>Courses</span>
@@ -409,11 +417,18 @@ export default function StudentDetail({ campuses, self = false }) {
         ) : (
           <Empty title="No course yet.">{canEdit ? 'Add a course below. Its first month voucher is sent then.' : ''}</Empty>
         )}
-        {canEdit && <AddCourse s={s} onSaved={(st) => (updated(st), toast('Course added'))} />}
+        {canEdit && <AddCourse s={s} onSaved={(st) => (updated(st), vouchers.reload(), toast('Course added. Its first month voucher is made.'))} />}
       </Panel>
 
+      {!self && (
+        <Panel title="Vouchers" sub="Admission fee and monthly fee vouchers. Paid vouchers show PAID and are the proof of payment.">
+          <ErrorNote error={vouchers.error} />
+          {vouchers.data ? <VoucherList vouchers={vouchers.data.vouchers} campuses={campuses} canPay={user.role === 'admin'} onChanged={refresh} /> : <Loading />}
+        </Panel>
+      )}
+
       {s.feePlan.length > 0 && (
-        <Panel title="Monthly fee plan" sub="Admission fee is separate. Vouchers and payments come in Phase 3.">
+        <Panel title="Monthly fee plan" sub="What each month will cost. Admission fee is separate. A voucher is made each month.">
           <div className="scroll">
             <table className="tbl">
               <thead>

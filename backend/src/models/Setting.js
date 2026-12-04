@@ -13,6 +13,12 @@ const settingSchema = new mongoose.Schema(
     maxDiscountPercent: { type: Number, default: 8, min: 0, max: 100 },
     feeDueDay: { type: Number, default: 10, min: 1, max: 28 },
     admissionFeePaisa: { type: Number, default: 1500000, min: 0 },
+    // Days the student has to pay the admission fee voucher.
+    admissionDueDays: { type: Number, default: 7, min: 1, max: 60 },
+    // Bank account printed on every fee voucher.
+    bankName: { type: String, default: '' },
+    bankAccountTitle: { type: String, default: '' },
+    bankAccountNo: { type: String, default: '' },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true }
@@ -28,6 +34,10 @@ settingSchema.methods.toPublic = function toPublic() {
     maxDiscountPercent: this.maxDiscountPercent,
     feeDueDay: this.feeDueDay,
     admissionFee: Math.round(this.admissionFeePaisa / 100),
+    admissionDueDays: this.admissionDueDays,
+    bankName: this.bankName,
+    bankAccountTitle: this.bankAccountTitle,
+    bankAccountNo: this.bankAccountNo,
     updatedAt: this.updatedAt,
   };
 };

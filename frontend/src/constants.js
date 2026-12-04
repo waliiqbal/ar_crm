@@ -18,12 +18,25 @@ const IN = 'instructor';
 // Menu by role. Later phases add Fees, Attendance reports, Salaries and EOD.
 export const MENU = [
   { group: 'Overview', items: [{ to: '/', label: 'Dashboard', icon: 'dash', roles: [SA, RM, AD, HR, IN] }] },
-  { group: 'My portal', items: [{ to: '/', label: 'My profile', icon: 'cap', roles: ['student'] }] },
+  {
+    group: 'My portal',
+    items: [
+      { to: '/', label: 'My profile', icon: 'cap', roles: ['student'] },
+      { to: '/my-fees', label: 'My fees', icon: 'card', roles: ['student'] },
+    ],
+  },
   {
     group: 'Admissions',
     items: [
       { to: '/leads', label: 'Leads', icon: 'phone', roles: [SA, RM, AD] },
       { to: '/admission', label: 'New admission', icon: 'plus', roles: [SA, AD] },
+    ],
+  },
+  {
+    group: 'Finance',
+    items: [
+      { to: '/fees', label: 'Fees', icon: 'card', roles: [SA, RM, AD] },
+      { to: '/admission-fees', label: 'Admission fees', icon: 'card', roles: [SA, RM, AD] },
     ],
   },
   { group: 'Students', items: [{ to: '/students', label: 'Students', icon: 'cap', roles: [SA, RM, AD, HR, IN] }] },

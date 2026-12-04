@@ -11,6 +11,7 @@ import { Student } from '../models/Student.js';
 import { User } from '../models/User.js';
 import { findClash, monthPlan, planForClient, planRanges, toRupees } from '../services/fees.js';
 import { linkEarlierScans } from '../services/scans.js';
+import { syncStudentVouchers } from '../services/vouchers.js';
 import { audit } from '../utils/audit.js';
 import { HttpError, badRequest, conflict, forbidden, notFound, parse } from '../utils/http.js';
 import { sendMail, welcomeEmail } from '../utils/mailer.js';
@@ -282,6 +283,7 @@ router.post('/', allow(...EDIT), async (req, res) => {
     throw e;
   }
   await linkEarlierScans({ campus, machineId, userId: user._id });
+  await syncStudentVouchers(student); // admission fee voucher, and the first month voucher if a course was chosen
 
   let emailed = true;
   try {
@@ -321,6 +323,7 @@ router.post('/:id/courses', allow(...EDIT), async (req, res) => {
   assertNoClash([...s.enrollments, e]);
   s.enrollments.push(e);
   await s.save();
+  await syncStudentVouchers(s); // that course's first month is billed now
   await audit(req, { action: 'student.add_course', entity: 'Student', entityId: s._id, campus: s.campus, details: { name: s.name, course: e.courseName, startMonth: e.startMonth } });
   res.status(201).json({ student: toPublic(s, { full: true }) });
 });
@@ -335,6 +338,7 @@ router.post('/:id/discount', allow(SA), async (req, res) => {
   s.discount.decidedBy = req.user._id;
   s.discount.decidedAt = new Date();
   await s.save();
+  await syncStudentVouchers(s); // unpaid vouchers pick up the approved discount
   await audit(req, { action: body.approve ? 'student.discount_approve' : 'student.discount_reject', entity: 'Student', entityId: s._id, campus: s.campus, details: { name: s.name, percent: s.discount.approved, requested: s.discount.requested } });
   res.json({ student: toPublic(s, { full: true }) });
 });
