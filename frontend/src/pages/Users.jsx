@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { ROLE_LABELS, STAFF_ROLES, fmtDateTime, nm } from '../constants.js';
+import { ROLE_LABELS, STAFF_ROLES, fmtDateTime, nm, todayPk } from '../constants.js';
 import { Empty, ErrorNote, Field, Loading, Modal, Panel, Pill, useLoad, useToast } from '../components/ui.jsx';
 
-const blank = { name: '', phone: '', email: '', designation: '', role: 'instructor', campus: '', salary: '' };
+const blank = { name: '', phone: '', email: '', designation: '', role: 'instructor', campus: '', salary: '', joinedOn: todayPk() };
 
 function UserForm({ initial, campuses, onSaved, onCancel, isEdit }) {
   const [f, setF] = useState(initial);
@@ -17,7 +17,7 @@ function UserForm({ initial, campuses, onSaved, onCancel, isEdit }) {
     setError('');
     setBusy(true);
     try {
-      const body = { name: f.name, phone: f.phone, designation: f.designation, role: f.role, campus: f.campus, salary: Number(f.salary || 0) };
+      const body = { name: f.name, phone: f.phone, designation: f.designation, role: f.role, campus: f.campus, salary: Number(f.salary || 0), ...(f.joinedOn ? { joinedOn: f.joinedOn } : {}) };
       const r = isEdit ? await api(`/api/users/${f.id}`, { method: 'PATCH', body }) : await api('/api/users', { method: 'POST', body: { ...body, email: f.email } });
       onSaved(r);
     } catch (err) {
@@ -62,8 +62,11 @@ function UserForm({ initial, campuses, onSaved, onCancel, isEdit }) {
             ))}
           </select>
         </Field>
-        <Field label="Monthly salary (PKR)" id="u7" hint="Used for salary in Phase 4.">
+        <Field label="Monthly salary (PKR)" id="u7" hint="Salary is worked out per hour from attendance.">
           <input id="u7" type="number" min="0" step="500" value={f.salary} onChange={set('salary')} placeholder="e.g. 60000" />
+        </Field>
+        <Field label="Joining date" id="u8" hint="Days before this are not counted in attendance or salary.">
+          <input id="u8" type="date" value={f.joinedOn || ''} onChange={set('joinedOn')} />
         </Field>
       </div>
       <div className="row" style={{ marginTop: 16 }}>

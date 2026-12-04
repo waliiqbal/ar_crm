@@ -14,10 +14,10 @@ ar_crm/
 | Phase | What | Status |
 |---|---|---|
 | 1. Foundation | Login, roles, users (password by email), change / forgot password with email OTP, settings, campuses, courses with campus batches, attendance machines (card scans into the CRM), activity log | Done |
-| 2. Leads + Admission + Students | Leads and follow-ups, admission form (photo and documents on Cloudinary), roll no. (also the machine ID), student portal login | **This branch** |
-| 3. Fees | Admission fee voucher, monthly vouchers, Mark Paid (cash / bank), PAID stamp, student "My fees" | |
-| 4. Attendance + Salary | Student and staff attendance from the machine, progress reports, hourly salary, salary slips | |
-| 5. EOD + Dashboards + Live | EOD reports and reviews, dashboards, income and expense sheets, deploy | |
+| 2. Leads + Admission + Students | Leads and follow-ups, admission form (photo and documents on Cloudinary), roll no. (also the machine ID), student portal login | Done |
+| 3. Fees | Admission fee voucher, monthly vouchers, Mark Paid (cash / bank), PAID stamp, student "My fees" | Done |
+| 4. Attendance + Salary | Student and staff attendance from the machine, corrections, progress reports, course plan, hourly salary, salary slips | Done |
+| 5. EOD + Dashboards + Live | EOD reports and reviews, dashboards, expenses, income and expense sheets, live server setup and handover | **This branch** |
 
 ## Run it on your computer
 
@@ -130,6 +130,122 @@ On saving:
 
 **Student portal**: the student logs in and sees their own profile, courses and fee plan.
 
+## What Phase 3 adds
+
+**One document: the fee voucher.** There is no separate receipt. When Admin marks a voucher Paid, the same voucher shows a **PAID** stamp and a Payment box (paid on, cash or bank, transaction ID, who received or checked it). That is the proof of payment.
+
+**When vouchers are made** (`backend/src/services/vouchers.js`):
+- **Admission:** the admission fee voucher `AV-<roll no.>` (due in "Days to pay the admission fee"), and, if courses were chosen, the first month voucher. That is 2 vouchers, or 1 without a course.
+- **Every month:** a voucher `FV-<campus>-<YYMM>-<roll seq>` for each student with a course running that month. The server checks every hour, so they appear on the 1st by themselves. Super Admin can also press "Make this month's vouchers". Running it again changes nothing.
+- **Course added later:** its first month is billed at once. If that month's voucher is still unpaid it is updated; if it was already paid, an extra voucher (`…-2`) is made for the difference.
+- **Discount approved later:** unpaid vouchers are updated. Paid ones never change.
+- Due date of a monthly voucher is the Settings "fee due day".
+
+**Paying** (only Admin):
+- **Mark Paid → Cash:** for cash at the campus. Print the PAID voucher for the student.
+- **Mark Paid → Bank:** after finding the roll no. and amount in the bank statement; transaction ID is optional.
+- Paying the admission voucher makes the student **Active** (courses registered).
+- Only Super Admin can **undo** a payment, with a reason. It stays in the voucher's history and the activity log.
+
+**Pages**
+- **Fees** (monthly): month, status (not paid / overdue / paid), course, search. Cards: billed, collected (cash / bank), to collect, overdue.
+- **Admission fees**: the same for admission vouchers, by admission month.
+- **Student page**: all the student's vouchers with Voucher and Mark Paid.
+- **Student portal → My fees**: what to pay now, all vouchers, open and print any of them.
+- **Settings**: bank name, account title and account no. printed on vouchers; days to pay the admission fee.
+
+## What Phase 5 adds
+
+**EOD reports**
+- Every staff member (Regional Manager, Admin, HR, Instructor) sends **My EOD report** once a day. It is locked after sending.
+- **EOD reports** page (Super Admin, Regional Manager): who sent and who is **Missing**. A missing day says *Absent, no report* (no machine scan that day) or *Not sent*. Filters: campus, role, date or last 7 days, status (sent, missing, not reviewed by me). Cards: sent, missing, reviewed by me, waiting.
+- Report page:
+  - two review boxes, **Regional Manager** and **Super Admin**; each marks only their own, with an optional note. A Regional Manager's own report has only the Super Admin box;
+  - the person's last 6 working days;
+  - Previous / Next through the list;
+  - **Email a reminder** for a missing report.
+
+**Money**
+- **Expenses** (Admin, Regional Manager, Super Admin): rent, electricity and gas, internet, maintenance, stationery, marketing, other; plus *other income* (exam and retake fees). The person who entered an entry can delete it in the same month; Super Admin can delete any time.
+- **Income sheet** and **Expense sheet** (Super Admin):
+  - month and campus, by category per campus, % share, change vs last month, net profit and margin;
+  - a 6-month chart with a table view;
+  - **Export** to CSV (opens in Excel).
+- Where the numbers come from:
+  - **fee income** = vouchers marked Paid in that month;
+  - **salaries** = the month's salary slips;
+  - everything else = expense entries.
+
+**Dashboards** (each role sees its own)
+- **Super Admin:** active students, present today, fees collected and pending, profit this month, campus comparison, EOD reports today per campus, discounts waiting.
+- **Regional Manager:** the same for the campus, leads this month, staff EOD today, not-paid list.
+- **Admin:** leads, follow-ups due, vouchers not paid, collected, call list.
+- **HR:** checked in, late today, missing check-outs, staff today.
+- **Instructor:** present today, below 75%, progress reports saved, who is not in class.
+- Everyone who has not sent today's EOD sees a reminder at the top.
+
+**Live server**: see **[DEPLOY.md](DEPLOY.md)** (Docker, Nginx + HTTPS, attendance machines, secrets, backups). The server serves the built website and the API from one address (`FRONTEND_DIR`) and refuses to start in production with unsafe settings. **[HANDOVER.md](HANDOVER.md)** is the guide for the institute: who does what, first-day setup, daily and monthly routine.
+
+## API overview (Phase 5)
+
+| Method | Path | Who |
+|---|---|---|
+| POST | /api/eod { text } | Staff (today, once) |
+| GET | /api/eod/mine | Staff |
+| GET | /api/eod?date=YYYY-MM-DD\|last7&campus=&role=&status= | SA, RM |
+| GET | /api/eod/day/:userId/:date | SA, RM (campus), or the person |
+| POST | /api/eod/:id/review { note } | RM (own box, campus, not RM reports), SA (own box) |
+| POST | /api/eod/remind { user, date } | SA, RM |
+| GET / POST / DELETE | /api/finance/entries | SA, RM, Admin |
+| GET | /api/finance/statement?kind=income\|expense&month=&campus= | SA |
+| GET | /api/dashboard?campus= | Staff (contents depend on role) |
+
+## What Phase 4 adds
+
+Attendance is **never typed in**. It is worked out from the card scans every time (`backend/src/services/attendance.js`), plus hand corrections. So a late-arriving machine file or a correction changes the result straight away.
+
+**Students** (roll no. = machine ID)
+- A day counts when it is a working day, a course of the student runs that month, and the admission fee was paid on or before that day.
+- **Present / Late** from the first scan of the day: late after the earliest class start + "Student is late after" minutes (Settings, default 15). No scan = **Absent**. Out time = last scan.
+- **Instructor corrects** a day (Present / Late / Absent / Leave) with a reason. Leave does not count for or against the percentage. Removing a correction also needs a reason. All in the activity log.
+- **Student attendance** page: month view (Present, Late, Absent, Leave, % with a red bar under 75%) or one day (in, out, status). Filters: campus, month, date, course, name / roll no., status. Click a student for the daily detail.
+- **Progress reports**: per course batch and month: attendance %, weekly tests %, module exam and marks, teacher remark. Instructor saves; Admin, Regional Manager and Super Admin view. WhatsApp button opens a ready message to the guardian.
+- **Course plan**: the Instructor adds weekly topics per batch (Planned / In progress / Done); Regional Manager and Super Admin pick an instructor and view.
+- **Student portal**: My attendance (daily), My progress, and a short attendance box on My profile.
+
+**Staff** (machine IDs 9001+) — hourly rules from the decisions file
+- Check in = first scan, check out = last scan.
+- **Late**: after the grace time, all late minutes are short. **Left early**: minutes before office end, no grace. **Absent**: the whole day is short. **Paid leave**: the first absent days, up to the Settings limit.
+- **Missing check-out** (only one scan): the day counts as short until HR corrects it. Today never shows short while the person is still at work.
+- Days before the **joining date** (Users → Joining date) count as short. **Holidays** (Settings) and off days are not working days. Overtime is not counted.
+- Hours needed = working days × office hours. Hourly rate = salary ÷ hours needed. Deduction = short hours × rate.
+- **HR corrects** a day (check in / check out, empty = absent) with a reason; logged.
+- **Staff attendance** page (SA, RM, HR): month view (On time, Late, Left early, Absent, Paid leave, Short hours) or one day. Regional Manager sees no money.
+- **Salaries** (SA, HR): salary, hours needed / worked, paid leave, short hours, deduction, payable, totals. **Make salary slips** after the month ends (making again replaces them with fresh figures, same slip numbers; a row shows *Changed* if attendance was corrected after). Slip: print or save as PDF.
+- **My attendance** and **My salary slips** for every staff member.
+
+**Settings**: Student late minutes, Holidays list. **Users**: Joining date.
+
+## API overview (Phase 4)
+
+| Method | Path | Who |
+|---|---|---|
+| GET | /api/attendance/students?month=&date=&campus=&q=&course=&status= | SA, RM, Admin, Instructor |
+| GET | /api/attendance/students/:id?month= | SA, RM, Admin, Instructor |
+| PUT / DELETE | /api/attendance/students/:id/days/:date | SA, Instructor (reason required) |
+| GET | /api/attendance/staff?month=&date=&campus=&role=&q=&status= | SA, RM, HR |
+| GET | /api/attendance/staff/:id?month= | SA, RM, HR (salary figures only SA / HR) |
+| PUT / DELETE | /api/attendance/staff/:id/days/:date | SA, HR (reason required) |
+| GET | /api/attendance/me?month= | Student or staff (own) |
+| GET | /api/salaries?month=&campus=&role=&q= | SA, HR |
+| POST | /api/salaries/slips { month, campus? } | SA, HR (finished months only) |
+| GET | /api/salaries/slips/:id | SA, HR, or the owner |
+| GET | /api/salaries/my-slips | Staff |
+| GET | /api/progress/batches?campus=&month= | SA, RM, Admin, Instructor |
+| GET / PUT | /api/progress?campus=&course=&startMonth=&month= | view: SA, RM, Admin, Instructor · save: SA, Instructor |
+| GET | /api/progress/me · /api/progress/student/:id | Student · staff |
+| GET / POST / PATCH / DELETE | /api/plans | view: SA, RM, Instructor · change: the Instructor |
+
 ## API overview (Phase 1)
 
 | Method | Path | Who |
@@ -169,3 +285,15 @@ On saving:
 | POST | /api/students/:id/discount | SA |
 | POST | /api/students/:id/resend-login | Admin, SA |
 | POST / DELETE | /api/students/:id/files | Admin, SA |
+
+## API overview (Phase 3)
+
+| Method | Path | Who |
+|---|---|---|
+| GET | /api/vouchers?type=monthly\|admission&month=&status=&q=&course= | SA, RM, Admin |
+| POST | /api/vouchers/generate | SA |
+| GET | /api/vouchers/student/:studentId | SA, RM, Admin |
+| GET | /api/vouchers/student/me | Student |
+| GET | /api/vouchers/:id | SA, RM, Admin, or the student it belongs to |
+| POST | /api/vouchers/:id/pay | Admin |
+| POST | /api/vouchers/:id/unpay | SA |

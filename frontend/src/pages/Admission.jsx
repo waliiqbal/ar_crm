@@ -187,7 +187,7 @@ export default function Admission({ campuses }) {
               No course chosen, so <b>1 voucher</b> goes to the student: admission fee <b>PKR {nm(done.admissionFee)}</b>.
             </>
           )}{' '}
-          <span className="small">(Vouchers and Mark Paid come in Phase 3.)</span>
+          <span className="small">They are on the student's page and in their portal.</span>
         </p>
         {s.discount.status === 'pending' && <div className="note warn">Discount of {s.discount.requested}% is waiting for Super Admin approval.</div>}
         {done.problems.length > 0 && <div className="note no">Some files were not uploaded: {done.problems.join(' · ')}. Upload them from the student's page.</div>}
