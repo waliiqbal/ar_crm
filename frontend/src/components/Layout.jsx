@@ -20,6 +20,11 @@ const TITLES = {
   '/course-plan': ['Students', 'Course plan'],
   '/staff-attendance': ['Staff', 'Staff attendance'],
   '/salaries': ['Staff', 'Salaries'],
+  '/eod': ['Overview', 'EOD reports'],
+  '/my-eod': ['Overview', 'My EOD report'],
+  '/expenses': ['Finance', 'Expenses'],
+  '/income': ['Finance', 'Income sheet'],
+  '/expense-sheet': ['Finance', 'Expense sheet'],
   '/courses': ['Courses', 'Courses'],
   '/machines': ['Attendance', 'Machines and scans'],
   '/users': ['Admin', 'Users'],
@@ -37,6 +42,7 @@ export default function Layout({ campuses }) {
   let [crumb, title] = TITLES[key];
   if (/^\/leads\/./.test(loc.pathname)) title = 'Lead';
   if (/^\/students\/./.test(loc.pathname)) title = 'Student';
+  if (/^\/eod\/./.test(loc.pathname)) title = 'EOD report';
   if (/^\/staff-attendance\/./.test(loc.pathname) && new URLSearchParams(loc.search).get('back') === 'salaries') [crumb, title] = ['Staff', 'Salary detail'];
   if (user.role === 'student' && key === '/') [crumb, title] = ['Student portal', 'My profile'];
   const initials = user.name
@@ -77,7 +83,7 @@ export default function Layout({ campuses }) {
             );
           })}
         </nav>
-        <div className="side-foot">Phase 4 · attendance and salary</div>
+        <div className="side-foot">v1.0</div>
       </aside>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <div className="main">

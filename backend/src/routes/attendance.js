@@ -186,7 +186,7 @@ export async function staffInScope(req, { role, q: text } = {}) {
   return User.find(q).sort({ campus: 1, role: 1, name: 1 });
 }
 
-export { staffMonths };
+export { staffMonths, studentMonths };
 
 /** Month view: On time / Late / Left early / Absent / Paid leave / Short hours. Day view: check in, check out, short, status. */
 router.get('/staff', allow(...VIEW_STAFF), async (req, res) => {

@@ -1,4 +1,5 @@
-const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '');
+// Empty VITE_API_URL = same address as the site (live server). Not set = local backend.
+const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
 const TOKEN_KEY = 'arcrm.token';
 
 export const tokenStore = {

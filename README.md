@@ -15,9 +15,9 @@ ar_crm/
 |---|---|---|
 | 1. Foundation | Login, roles, users (password by email), change / forgot password with email OTP, settings, campuses, courses with campus batches, attendance machines (card scans into the CRM), activity log | Done |
 | 2. Leads + Admission + Students | Leads and follow-ups, admission form (photo and documents on Cloudinary), roll no. (also the machine ID), student portal login | Done |
-| 3. Fees | Admission fee voucher, monthly vouchers, Mark Paid (cash / bank), PAID stamp, student "My fees" | **This branch** |
-| 4. Attendance + Salary | Student and staff attendance from the machine, corrections, progress reports, course plan, hourly salary, salary slips | **This branch** |
-| 5. EOD + Dashboards + Live | EOD reports and reviews, dashboards, income and expense sheets, deploy | |
+| 3. Fees | Admission fee voucher, monthly vouchers, Mark Paid (cash / bank), PAID stamp, student "My fees" | Done |
+| 4. Attendance + Salary | Student and staff attendance from the machine, corrections, progress reports, course plan, hourly salary, salary slips | Done |
+| 5. EOD + Dashboards + Live | EOD reports and reviews, dashboards, expenses, income and expense sheets, live server setup and handover | **This branch** |
 
 ## Run it on your computer
 
@@ -153,6 +153,52 @@ On saving:
 - **Student page**: all the student's vouchers with Voucher and Mark Paid.
 - **Student portal → My fees**: what to pay now, all vouchers, open and print any of them.
 - **Settings**: bank name, account title and account no. printed on vouchers; days to pay the admission fee.
+
+## What Phase 5 adds
+
+**EOD reports**
+- Every staff member (Regional Manager, Admin, HR, Instructor) sends **My EOD report** once a day. It is locked after sending.
+- **EOD reports** page (Super Admin, Regional Manager): who sent and who is **Missing**. A missing day says *Absent, no report* (no machine scan that day) or *Not sent*. Filters: campus, role, date or last 7 days, status (sent, missing, not reviewed by me). Cards: sent, missing, reviewed by me, waiting.
+- Report page:
+  - two review boxes, **Regional Manager** and **Super Admin**; each marks only their own, with an optional note. A Regional Manager's own report has only the Super Admin box;
+  - the person's last 6 working days;
+  - Previous / Next through the list;
+  - **Email a reminder** for a missing report.
+
+**Money**
+- **Expenses** (Admin, Regional Manager, Super Admin): rent, electricity and gas, internet, maintenance, stationery, marketing, other; plus *other income* (exam and retake fees). The person who entered an entry can delete it in the same month; Super Admin can delete any time.
+- **Income sheet** and **Expense sheet** (Super Admin):
+  - month and campus, by category per campus, % share, change vs last month, net profit and margin;
+  - a 6-month chart with a table view;
+  - **Export** to CSV (opens in Excel).
+- Where the numbers come from:
+  - **fee income** = vouchers marked Paid in that month;
+  - **salaries** = the month's salary slips;
+  - everything else = expense entries.
+
+**Dashboards** (each role sees its own)
+- **Super Admin:** active students, present today, fees collected and pending, profit this month, campus comparison, EOD reports today per campus, discounts waiting.
+- **Regional Manager:** the same for the campus, leads this month, staff EOD today, not-paid list.
+- **Admin:** leads, follow-ups due, vouchers not paid, collected, call list.
+- **HR:** checked in, late today, missing check-outs, staff today.
+- **Instructor:** present today, below 75%, progress reports saved, who is not in class.
+- Everyone who has not sent today's EOD sees a reminder at the top.
+
+**Live server**: see **[DEPLOY.md](DEPLOY.md)** (Docker, Nginx + HTTPS, attendance machines, secrets, backups). The server serves the built website and the API from one address (`FRONTEND_DIR`) and refuses to start in production with unsafe settings. **[HANDOVER.md](HANDOVER.md)** is the guide for the institute: who does what, first-day setup, daily and monthly routine.
+
+## API overview (Phase 5)
+
+| Method | Path | Who |
+|---|---|---|
+| POST | /api/eod { text } | Staff (today, once) |
+| GET | /api/eod/mine | Staff |
+| GET | /api/eod?date=YYYY-MM-DD\|last7&campus=&role=&status= | SA, RM |
+| GET | /api/eod/day/:userId/:date | SA, RM (campus), or the person |
+| POST | /api/eod/:id/review { note } | RM (own box, campus, not RM reports), SA (own box) |
+| POST | /api/eod/remind { user, date } | SA, RM |
+| GET / POST / DELETE | /api/finance/entries | SA, RM, Admin |
+| GET | /api/finance/statement?kind=income\|expense&month=&campus= | SA |
+| GET | /api/dashboard?campus= | Staff (contents depend on role) |
 
 ## What Phase 4 adds
 
